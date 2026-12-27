@@ -50,6 +50,14 @@ class FileTests(unittest.TestCase):
                         any(line.startswith(Path(u).name + ":") for u in units)]
                 self.assertEqual(ours, [])
 
+    def test_chrome_has_the_memory_limit_of_its_screen(self):
+        # Chrome moves itself into app-com.google.Chrome-<pid>.scope, outside t3os-space-N.slice.
+        name = "etc/systemd/user/{}.d/90-limit.conf"
+        screen, chrome = ((ROOT / name.format(unit)).read_text()
+                          for unit in ("t3os-space-.slice", "app-com.google.Chrome-.scope"))
+        self.assertEqual(re.findall(r"^Memory\w+=.+$", chrome, re.M), re.findall(r"^Memory\w+=.+$", screen, re.M))
+        self.assertIn(name.format("app-com.google.Chrome-.scope"), (STICK / "desktop.sh").read_text())
+
     def test_programs_are_executable_in_git(self):
         """late.sh sets the modes at the install, but an update takes them from Git (UPDATING.md)."""
         for folder in ("usr/local/bin", "usr/local/sbin", "etc/networkd-dispatcher/routable.d", "etc/update-motd.d"):
