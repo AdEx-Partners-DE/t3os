@@ -148,6 +148,11 @@ def folder() -> str:
         return path if os.path.isdir(path) else "/"
 
 
+def download_note(s: dict) -> str:
+    # Shared displays and older daemons do not supply a directory.
+    return f" Chrome saves downloads in ~/{s['downloads']}/." if s.get("downloads") else ""
+
+
 def display() -> str:
     """This session's display. Creates its space on first use."""
     if SHARED_DISPLAY:
@@ -166,7 +171,7 @@ def display() -> str:
             if old:
                 notices.append(f"Your old screen is gone. You now have a new empty screen, "
                                f"DISPLAY={space['display']}. Start your apps again on "
-                               f"DISPLAY={space['display']}.")
+                               f"DISPLAY={space['display']}." + download_note(space))
         return space["display"]
 
 
@@ -310,7 +315,7 @@ def screen_info() -> str:
         watch = ("Could not confirm Tailscale sharing. To watch, use an SSH tunnel "
                  f"(`ssh -o ExitOnForwardFailure=yes -L {port}:localhost:{port} {host}`, then `vnc://localhost:{port}`)")
     return told(f"Private screen: space {s['n']}, DISPLAY={d}. {shell} {watch}, or t3os on the "
-                f"main screen. The screen stops 30 minutes after this session ends.")
+                f"main screen. The screen stops 30 minutes after this session ends." + download_note(s))
 
 
 @tool
@@ -470,7 +475,7 @@ def open_url(url: str) -> str:
     s = {} if SHARED_DISPLAY else current()
     profile = [f"--user-data-dir={os.path.expanduser('~')}/.cache/t3os/spaces/{s['n']}/chrome"] if s else []
     spawn([*CHROME, *profile, "--new-window", url])
-    return told("opened. Wait for it to load. Then take a screenshot.")
+    return told("opened. Wait for it to load. Then take a screenshot." + download_note(s))
 
 
 @tool

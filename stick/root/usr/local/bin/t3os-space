@@ -298,6 +298,7 @@ class Spaces:
     def __init__(self) -> None:
         self.live: dict[int, str] = {}  # n -> label
         self.free = dict.fromkeys(range(1, MAX + 1))  # in the order they became free
+        self.downloads: dict[int, str] = {}  # survives a reconnect, not a new use of n
         self.keys: dict[int, str] = {}  # n -> agent session key
         self.lock = threading.Lock()
         self.shared: set[int] = set()  # the tailnet can reach these
@@ -321,7 +322,14 @@ class Spaces:
     def start(self, n: int, key: str) -> None:
         """Starts the X server and the desktop of screen n, and shares it."""
         # google-chrome looks for this folder and puts the profile of the screen in it.
-        os.makedirs(f"{HOME}/.cache/t3os/spaces/{n}", mode=0o700)
+        root = f"{HOME}/.cache/t3os/spaces/{n}"
+        os.makedirs(root, mode=0o700)
+        # Separate Chrome processes can both decide the same name is free. Seed
+        # a new destination before either open_url or a shell can start Chrome.
+        self.downloads[n] = f"Downloads/t3os/{n}-{os.urandom(6).hex()}"
+        os.makedirs(f"{root}/chrome/Default", mode=0o700)
+        with open(f"{root}/chrome/Default/Preferences", "x", encoding="utf-8") as f:
+            json.dump({"download": {"default_directory": f"{HOME}/{self.downloads[n]}"}}, f)
         gpu = sorted(glob.glob("/dev/dri/renderD*"))[:1]
         in_space(n, "Xvnc", display(n), "-geometry", "1440x900", "-depth", "24", "-localhost",
                  "-rfbport", str(port(n)), "-SecurityTypes", "VncAuth",
@@ -378,6 +386,7 @@ class Spaces:
             os.remove(x_socket(n))
         with self.lock:
             self.live.pop(n, None)
+            self.downloads.pop(n, None)
             self.free[n] = None  # last in line, because a script can still have this DISPLAY
 
     def release(self, n: int) -> None:
@@ -440,7 +449,8 @@ class Session(socketserver.StreamRequestHandler):
                     if req["op"] == "create" and n is None:
                         key = req.get("key", "")
                         n = SPACES.take_back(key) or SPACES.create(req.get("label", "agent"), key)
-                        reply = {"n": n, "display": display(n), "port": port(n)}
+                        reply = {"n": n, "display": display(n), "port": port(n),
+                                 "downloads": SPACES.downloads[n]}
                     elif req["op"] == "run" and n is not None:
                         in_space(n, *req["argv"], cwd=req.get("cwd"), unit=req.get("unit"))
                         reply = {"ok": True}

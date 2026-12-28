@@ -51,6 +51,10 @@ the setup.
   **Send F8** in it first.
 - You can also open a screen directly: `vnc://t3os:5911` is screen 1,
   `vnc://t3os:5912` is screen 2.
+- Chrome on a private agent screen saves downloads in a folder of its own under
+  `~/Downloads/t3os/`. Ask the agent to call `screen_info` or `open_url` for the
+  path. Reconnecting to the same screen keeps the folder. The files stay after
+  the screen closes. A new screen, even with the same number, gets a new folder.
 - For your own picture on all screens, save it on the PC as
   `~/.config/t3os/wallpaper.png`. New screens use it. For the main screen, also run
   `systemctl --user restart t3os-panel`.
