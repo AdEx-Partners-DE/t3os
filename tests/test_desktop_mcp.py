@@ -82,6 +82,9 @@ class DesktopMcpTests(unittest.TestCase):
             self.assertNotIn("1-example", reply)
             spawn.side_effect = lambda args: screen.update(n=2, downloads="Downloads/t3os/2-new")
             self.assertNotIn("Downloads", server.open_url("about:blank"))  # this Chrome has profile 1
+            screen["n"] = 1
+            spawn.side_effect = lambda args: screen.clear()  # another call found the screen dead
+            self.assertNotIn("Downloads", server.open_url("about:blank"))
 
     def test_screen_info_checks_the_current_forward_for_this_screen(self):
         server = load_server()

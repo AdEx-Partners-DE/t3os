@@ -477,7 +477,8 @@ def open_url(url: str) -> str:
     spawn([*CHROME, *profile, "--new-window", url])
     # spawn() makes a new screen when the old one is gone. This Chrome has the profile of s, so
     # it uses the folder of the new screen only when that has the same number.
-    note = download_note(space) if s and space["n"] == s["n"] else ""
+    with lock:  # another call can replace the screen now
+        note = download_note(space) if s and space.get("n") == s["n"] else ""
     return told("opened. Wait for it to load. Then take a screenshot." + note)
 
 
