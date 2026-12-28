@@ -66,15 +66,20 @@ class DesktopMcpTests(unittest.TestCase):
     def test_chrome_directory_is_reported_only_when_the_daemon_supplies_it(self):
         server = load_server()
         server.SHARED_DISPLAY = None
-        screen = {"n": 1, "display": ":101", "port": 5911}
-        server.current = lambda: screen
-        with mock.patch.object(server, "spawn"), mock.patch.object(server, "check_screen"), \
+        screen = server.space
+        screen.update({"n": 1, "display": ":101", "port": 5911})
+        server.current = lambda: dict(screen)
+        with mock.patch.object(server, "spawn") as spawn, mock.patch.object(server, "check_screen"), \
                 mock.patch.object(server, "shared_on_tailnet", return_value=False):
             self.assertNotIn("Downloads", server.open_url("about:blank"))
             self.assertNotIn("Downloads", server.screen_info())
             screen["downloads"] = "Downloads/t3os/1-example"
             self.assertIn("~/Downloads/t3os/1-example/", server.open_url("about:blank"))
             self.assertIn("~/Downloads/t3os/1-example/", server.screen_info())
+            spawn.side_effect = lambda args: screen.update(downloads="Downloads/t3os/1-new")  # a new screen
+            reply = server.open_url("about:blank")
+            self.assertIn("~/Downloads/t3os/1-new/", reply)
+            self.assertNotIn("1-example", reply)
 
     def test_screen_info_checks_the_current_forward_for_this_screen(self):
         server = load_server()

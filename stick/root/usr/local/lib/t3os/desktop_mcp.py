@@ -475,7 +475,8 @@ def open_url(url: str) -> str:
     s = {} if SHARED_DISPLAY else current()
     profile = [f"--user-data-dir={os.path.expanduser('~')}/.cache/t3os/spaces/{s['n']}/chrome"] if s else []
     spawn([*CHROME, *profile, "--new-window", url])
-    return told("opened. Wait for it to load. Then take a screenshot." + download_note(s))
+    # Not from s, because spawn() makes a new screen when the old one is gone.
+    return told("opened. Wait for it to load. Then take a screenshot." + download_note(space))
 
 
 @tool
