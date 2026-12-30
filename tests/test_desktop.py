@@ -340,6 +340,7 @@ class SpaceDaemonTests(unittest.TestCase):
         for n in (spaces.create("Claude"), spaces.create("Codex")):
             preferences = self.home / f".cache/t3os/spaces/{n}/chrome/Default/Preferences"
             folders.add(json.loads(preferences.read_text())["download"]["default_directory"])
+            self.assertEqual(preferences.parents[2].stat().st_mode & 0o777, 0o700)
         self.assertEqual(folders, {f"{self.home}/Downloads/screen-{n}" for n in (1, 2)})
 
     def test_a_new_screen_never_gets_the_files_of_an_old_one(self):

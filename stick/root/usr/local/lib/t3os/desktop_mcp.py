@@ -166,7 +166,8 @@ def display() -> str:
             if old:
                 notices.append(f"Your old screen is gone. You now have a new empty screen, "
                                f"DISPLAY={space['display']}. Start your apps again on "
-                               f"DISPLAY={space['display']}.")
+                               f"DISPLAY={space['display']}. Chrome now saves downloads in "
+                               f"~/Downloads/screen-{space['n']}/.")
         return space["display"]
 
 
@@ -471,7 +472,8 @@ def open_url(url: str) -> str:
     s = {} if SHARED_DISPLAY else current()
     profile = [f"--user-data-dir={os.path.expanduser('~')}/.cache/t3os/spaces/{s['n']}/chrome"] if s else []
     spawn([*CHROME, *profile, "--new-window", url])
-    return told("opened. Wait for it to load. Then take a screenshot.")
+    downloads = f" Downloads go to ~/Downloads/screen-{s['n']}/." if s else ""
+    return told("opened. Wait for it to load. Then take a screenshot." + downloads)
 
 
 @tool

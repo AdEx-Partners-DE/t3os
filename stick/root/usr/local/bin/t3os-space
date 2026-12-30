@@ -321,11 +321,12 @@ class Spaces:
     def start(self, n: int, key: str) -> None:
         """Starts the X server and the desktop of screen n, and shares it."""
         # google-chrome looks for this folder and puts the profile of the screen in it.
-        profile = f"{HOME}/.cache/t3os/spaces/{n}/chrome/Default"
-        os.makedirs(profile, mode=0o700)
+        folder = f"{HOME}/.cache/t3os/spaces/{n}"
+        os.makedirs(folder, mode=0o700)
+        os.makedirs(f"{folder}/chrome/Default")
         # When two Chromes download a file with the same name into one folder, and the second starts
         # before the first ends, only one file is left. So each screen has its own folder.
-        with open(f"{profile}/Preferences", "w") as f:
+        with open(f"{folder}/chrome/Default/Preferences", "w") as f:
             json.dump({"download": {"default_directory": f"{HOME}/Downloads/screen-{n}"}}, f)
         gpu = sorted(glob.glob("/dev/dri/renderD*"))[:1]
         in_space(n, "Xvnc", display(n), "-geometry", "1440x900", "-depth", "24", "-localhost",
