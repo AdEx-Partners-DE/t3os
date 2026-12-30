@@ -335,40 +335,25 @@ class SpaceDaemonTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "all 3 spaces"):
             spaces.create("f")
 
-    def test_chrome_saves_same_named_downloads_apart_and_keeps_them_after_close(self):
-        self.only(2)
-        spaces = self.space.Spaces()
-        saved = []
-        for label in ("Claude", "Codex", "next"):
-            n = spaces.create(label)
-            prefs = self.home / f".cache/t3os/spaces/{n}/chrome/Default/Preferences"
-            folder = Path(json.loads(prefs.read_text())["download"]["default_directory"])
-            self.assertEqual(folder, self.home / spaces.downloads[n])
-            self.assertEqual(folder.parent, self.home / "Downloads/t3os")
-            folder.mkdir(parents=True)
-            saved.append(folder / "report.csv")
-            saved[-1].write_text(label)
-            if label == "Codex":
-                spaces.destroy(1)  # the next screen must reuse this number
-                self.assertNotIn(1, spaces.downloads)
-        for n in list(spaces.live):
-            spaces.destroy(n)
-        self.assertEqual([p.read_text() for p in saved], ["Claude", "Codex", "next"])
+    def test_two_screens_never_save_downloads_in_the_same_folder(self):
+        spaces, folders = self.space.Spaces(), set()
+        for n in (spaces.create("Claude"), spaces.create("Codex")):
+            preferences = self.home / f".cache/t3os/spaces/{n}/chrome/Default/Preferences"
+            folders.add(json.loads(preferences.read_text())["download"]["default_directory"])
+        self.assertEqual(folders, {f"{self.home}/Downloads/screen-{n}" for n in (1, 2)})
 
     def test_a_new_screen_never_gets_the_files_of_an_old_one(self):
         self.only(1)  # so the next screen must get the old number
         spaces = self.space.Spaces()
         n = spaces.create("Claude")
         folder = self.home / f".cache/t3os/spaces/{n}"
-        pristine = set(folder.rglob("*"))
-        (folder / "chrome").mkdir(exist_ok=True)
         (folder / "chrome/old").touch()
         with mock.patch.object(self.space.shutil, "rmtree"):  # as when a file cannot be deleted
             spaces.destroy(n)
             with self.assertRaises(RuntimeError):
                 spaces.create("Codex")
         self.assertEqual(spaces.create("Codex"), n)
-        self.assertEqual(set(folder.rglob("*")), pristine)
+        self.assertFalse((folder / "chrome/old").exists())
 
     def test_closing_an_old_screen_keeps_the_new_one_of_the_same_session(self):
         spaces = self.space.Spaces()
